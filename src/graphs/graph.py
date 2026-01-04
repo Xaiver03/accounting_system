@@ -123,7 +123,6 @@ builder.add_conditional_edges(
     source="dialogue_guidance",
     path=check_dialogue_needed,
     path_map={
-        "继续对话": "dialogue_guidance",  # 循环，继续对话
         "信息已完整，进入融合": "info_fusion"
     }
 )
