@@ -12,7 +12,8 @@ from graphs.node import (
     voucher_generation_node,
     compliance_check_node,
     user_confirmation_node,
-    learning_loop_node
+    learning_loop_node,
+    final_output_node
 )
 
 
@@ -42,8 +43,12 @@ def check_dialogue_needed(state: GlobalState) -> str:
     title: 判断是否需要继续对话
     desc: 根据对话引导结果决定是否继续对话还是进入信息融合
     """
-    # 简化逻辑：直接进入信息融合，不做对话循环
-    return "信息已完整，进入融合"
+    # 如果还需要对话，直接结束并返回问题给用户
+    if state.dialogue_needed:
+        return "需要用户回答"
+    # 如果信息已完整，继续往下执行
+    else:
+        return "信息已完整，进入融合"
 
 
 def check_conflict(state: GlobalState) -> str:
@@ -101,6 +106,8 @@ builder.add_node("user_confirmation", user_confirmation_node,
                  metadata={"type": "normal"})
 builder.add_node("learning_loop", learning_loop_node,
                  metadata={"type": "normal"})
+builder.add_node("final_output", final_output_node,
+                 metadata={"type": "normal"})
 
 # 设置入口点
 builder.set_entry_point("intent_recognition")
@@ -123,6 +130,7 @@ builder.add_conditional_edges(
     source="dialogue_guidance",
     path=check_dialogue_needed,
     path_map={
+        "需要用户回答": "final_output",  # 需要用户回答，到输出节点
         "信息已完整，进入融合": "info_fusion"
     }
 )
@@ -156,12 +164,15 @@ builder.add_conditional_edges(
     path=check_user_confirmed,
     path_map={
         "用户已确认，保存案例": "learning_loop",
-        "用户未确认，结束": END
+        "用户未确认，结束": "final_output"  # 到输出节点
     }
 )
 
-# 学习闭环 -> 结束
-builder.add_edge("learning_loop", END)
+# 学习闭环 -> 最终输出
+builder.add_edge("learning_loop", "final_output")
+
+# 最终输出 -> 结束
+builder.add_edge("final_output", END)
 
 # 编译图
 main_graph = builder.compile()
