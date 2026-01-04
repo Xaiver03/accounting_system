@@ -128,41 +128,6 @@ def intent_recognition_node(
         )
 
 
-# ==================== 辅助函数 ====================
-def generate_simple_voucher(business_type: str, collected_info: dict) -> dict:
-    """
-    根据业务类型和已收集信息，生成简单的凭证草稿
-
-    Args:
-        business_type: 业务类型
-        collected_info: 已收集的信息
-
-    Returns:
-        凭证草稿
-    """
-    # 提取信息
-    reimbursement_person = collected_info.get("报销人", "待确认")
-    amount = collected_info.get("金额", 0)
-    expense_type = collected_info.get("费用类型", "待确认")
-    summary_content = collected_info.get("事由", collected_info.get("费用类型", ""))
-
-    # 生成凭证草稿
-    voucher_draft = {
-        "business_type": business_type,
-        "debit_account": "待确认",
-        "credit_account": "库存现金" if business_type == "费用报销" else "待确认",
-        "amount": amount,
-        "summary": f"{reimbursement_person}报销{expense_type}" if business_type == "费用报销" else summary_content,
-        "extracted_info": {
-            "报销人": reimbursement_person,
-            "金额": amount,
-            "费用类型": expense_type
-        }
-    }
-
-    return voucher_draft
-
-
 # ==================== 对话引导节点 ====================
 def dialogue_guidance_node(
     state: DialogueGuidanceInput,
@@ -171,7 +136,7 @@ def dialogue_guidance_node(
 ) -> DialogueGuidanceOutput:
     """
     title: 对话引导
-    desc: 根据业务类型和已收集信息，智能引导用户补充必要信息，并生成部分凭证草稿
+    desc: 根据业务类型和已收集信息，智能引导用户补充必要信息
     integrations: 大语言模型
     """
     ctx = runtime.context
@@ -188,7 +153,6 @@ def dialogue_guidance_node(
     # 渲染用户提示词
     up_tpl = Template(up)
     user_prompt_content = up_tpl.render({
-        "user_input": state.user_input,
         "business_type": state.business_type,
         "collected_info": json.dumps(state.collected_info, ensure_ascii=False),
         "dialogue_history": json.dumps(state.dialogue_history, ensure_ascii=False),
@@ -209,66 +173,25 @@ def dialogue_guidance_node(
             if chunk.content:
                 response_chunks.append(chunk.content)
         full_response = "".join(response_chunks)
-
-        # 添加调试日志
-        print(f"[DEBUG] 对话引导节点模型原始响应: {full_response}")
     except Exception as e:
-        print(f"[ERROR] 对话引导失败: {str(e)}")
         raise Exception(f"对话引导失败: {str(e)}")
 
     # 解析响应
     try:
-        # 尝试提取JSON
-        import re
-        json_match = re.search(r'\{[\s\S]*\}', full_response)
-        if json_match:
-            full_response = json_match.group()
-
         result = json.loads(full_response)
-
-        # 更新状态
-        dialogue_needed = result.get("dialogue_needed", False)
-        information_complete = result.get("information_complete", False)
-
-        # 强制逻辑：如果信息不完整，必须继续对话
-        key_fields_missing = False
-        if state.business_type == "费用报销":
-            # 费用报销需要：报销人、费用类型、金额
-            if not any(k in str(state.collected_info) for k in ["报销人", "金额"]):
-                key_fields_missing = True
-
-        # 强制逻辑：如果对话次数少于3轮且关键信息缺失，强制继续对话
-        if len(state.dialogue_history) < 3 and key_fields_missing:
-            dialogue_needed = True
-            information_complete = False
-
-        # 如果没有返回问题但需要对话，生成一个默认问题
-        if dialogue_needed and not result.get("dialogue_question"):
-            result["dialogue_question"] = "请提供更多细节信息（如金额、事由等）"
-
-        # 提取部分凭证草稿
-        voucher_draft = result.get("partial_voucher")
-
-        # 如果模型没有生成部分凭证草稿，根据 collected_info 生成一个简单的凭证草稿
-        if not voucher_draft:
-            voucher_draft = generate_simple_voucher(state.business_type, result.get("collected_info", state.collected_info))
-
         return DialogueGuidanceOutput(
-            dialogue_needed=dialogue_needed,
+            dialogue_needed=result.get("dialogue_needed", True),
             dialogue_question=result.get("dialogue_question"),
             collected_info=result.get("collected_info", state.collected_info),
-            information_complete=information_complete,
-            voucher_draft=voucher_draft
+            information_complete=result.get("information_complete", False)
         )
     except Exception as e:
-        # 如果解析失败，返回默认值，强制继续对话
-        voucher_draft = generate_simple_voucher(state.business_type, state.collected_info)
+        # 如果解析失败，返回默认值
         return DialogueGuidanceOutput(
-            dialogue_needed=True,
-            dialogue_question="请提供更多细节信息（如金额、事由等）",
+            dialogue_needed=False,
+            dialogue_question=None,
             collected_info=state.collected_info,
-            information_complete=False,
-            voucher_draft=voucher_draft
+            information_complete=True
         )
 
 

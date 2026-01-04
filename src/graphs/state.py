@@ -56,14 +56,11 @@ class GraphInput(BaseModel):
 
 class GraphOutput(BaseModel):
     """工作流的输出"""
-    status: str = Field(..., description="执行状态（success/need_dialogue/complete/partial）")
+    status: str = Field(..., description="执行状态（success/need_dialogue/error）")
     message: str = Field(..., description="返回给用户的消息")
     dialogue_question: Optional[str] = Field(default=None, description="如果需要对话，提供问题")
-    voucher: Optional[Dict[str, Any]] = Field(default=None, description="生成的凭证（完整或部分）")
-    voucher_draft: Optional[Dict[str, Any]] = Field(default=None, description="部分凭证草稿（用于预览）")
+    voucher: Optional[Dict[str, Any]] = Field(default=None, description="生成的凭证（如果已确认）")
     session_id: Optional[int] = Field(default=None, description="会话ID（用于继续对话）")
-    collected_info: Optional[Dict[str, Any]] = Field(default=None, description="已收集的信息（用于凭证预览）")
-    information_complete: bool = Field(default=False, description="信息是否已收集完整")
 
 
 # ==================== 节点输入输出定义 ====================
@@ -85,7 +82,6 @@ class IntentRecognitionOutput(BaseModel):
 # 对话引导节点
 class DialogueGuidanceInput(BaseModel):
     """对话引导节点的输入"""
-    user_input: str = Field(..., description="用户的原始输入")
     business_type: str = Field(..., description="已识别的业务类型")
     collected_info: Dict[str, Any] = Field(default_factory=dict, description="已收集的信息")
     dialogue_history: List[Dict[str, Any]] = Field(default_factory=list, description="对话历史")
@@ -98,7 +94,6 @@ class DialogueGuidanceOutput(BaseModel):
     dialogue_question: Optional[str] = Field(default=None, description="需要问用户的问题")
     collected_info: Dict[str, Any] = Field(default_factory=dict, description="更新后的已收集信息")
     information_complete: bool = Field(default=False, description="信息是否已收集完整")
-    voucher_draft: Optional[Dict[str, Any]] = Field(default=None, description="部分凭证草稿（用于预览）")
 
 
 # OCR识别节点

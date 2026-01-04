@@ -23,29 +23,27 @@ def check_has_invoice(state: GlobalState) -> str:
     title: 判断是否有发票
     desc: 根据是否有发票决定执行OCR识别还是对话引导
     """
-    # 添加调试日志
-    print(f"[DEBUG] check_has_invoice: invoice_image={state.invoice_image}, business_type={state.business_type}")
-
-    # 如果用户上传了发票图片，则走OCR识别路径
+    # 如果用户上传了发票图片，或者意图识别结果中显示有发票，则走OCR识别路径
     if state.invoice_image is not None:
         return "OCR识别路径"
     else:
-        # 没有发票，进入对话引导路径
-        print(f"[DEBUG] 进入对话引导路径")
-        return "对话引导路径"
+        # 根据业务类型和意图判断是否需要发票
+        # 某些业务类型（如费用报销、成本支付）通常需要发票
+        if state.business_type in ["费用报销", "成本支付"]:
+            return "对话引导路径"
+        elif state.business_type in ["收入收款", "工资发放"]:
+            return "对话引导路径"
+        else:
+            return "对话引导路径"
 
 
-def check_dialogue_complete(state: GlobalState) -> str:
+def check_dialogue_needed(state: GlobalState) -> str:
     """
-    title: 判断对话是否完成
-    desc: 检查对话是否完成，决定是否进入信息融合
+    title: 判断是否需要继续对话
+    desc: 根据对话引导结果决定是否继续对话还是进入信息融合
     """
-    # 如果需要继续对话，返回给用户
-    if state.dialogue_needed:
-        return "需要继续对话"
-    else:
-        # 对话完成，进入信息融合
-        return "对话完成，进入融合"
+    # 简化逻辑：直接进入信息融合，不做对话循环
+    return "信息已完整，进入融合"
 
 
 def check_conflict(state: GlobalState) -> str:
@@ -123,10 +121,9 @@ builder.add_edge("ocr_recognition", "info_fusion")
 # 对话引导路径：判断是否需要继续对话
 builder.add_conditional_edges(
     source="dialogue_guidance",
-    path=check_dialogue_complete,
+    path=check_dialogue_needed,
     path_map={
-        "对话完成，进入融合": "info_fusion",
-        "需要继续对话": END  # 返回给用户，让用户继续对话
+        "信息已完整，进入融合": "info_fusion"
     }
 )
 
