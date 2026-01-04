@@ -203,9 +203,11 @@ def ocr_recognition_node(
 ) -> OCRRecognitionOutput:
     """
     title: OCR识别
-    desc: 使用多模态大模型识别发票图片中的关键信息
+    desc: 使用大模型识别发票中的关键信息（支持图片和PDF）
     integrations: 大语言模型
     """
+    from utils.file.file import FileOps
+
     ctx = runtime.context
 
     # 读取配置文件
@@ -221,22 +223,53 @@ def ocr_recognition_node(
     up_tpl = Template(up)
     user_prompt_content = up_tpl.render({})
 
-    # 组装消息（多模态）
-    messages = [
-        SystemMessage(content=sp),
-        HumanMessage(content=[
-            {
-                "type": "text",
-                "text": user_prompt_content
-            },
-            {
-                "type": "image_url",
-                "image_url": {
-                    "url": state.invoice_image.url
+    # 判断文件类型并处理
+    # 根据URL或file_type判断
+    file_url_lower = state.invoice_image.url.lower()
+    is_pdf = file_url_lower.endswith('.pdf') or state.invoice_image.file_type == "document"
+
+    messages = []
+
+    if is_pdf:
+        # PDF文档：先提取文本内容，然后传给大模型分析
+        try:
+            # 提取PDF文本内容
+            pdf_content = FileOps.extract_text(state.invoice_image)
+            if not pdf_content or pdf_content.startswith("[FileOps Error]"):
+                return OCRRecognitionOutput(
+                    invoice_data={},
+                    success=False,
+                    error_message=f"PDF内容提取失败: {pdf_content[:200] if pdf_content else '未知错误'}"
+                )
+
+            # 组装消息（文本模式）
+            messages = [
+                SystemMessage(content=sp),
+                HumanMessage(content=f"{user_prompt_content}\n\nPDF发票内容：\n{pdf_content}")
+            ]
+        except Exception as e:
+            return OCRRecognitionOutput(
+                invoice_data={},
+                success=False,
+                error_message=f"PDF处理失败: {str(e)}"
+            )
+    else:
+        # 图片文件：使用多模态模型
+        messages = [
+            SystemMessage(content=sp),
+            HumanMessage(content=[
+                {
+                    "type": "text",
+                    "text": user_prompt_content
+                },
+                {
+                    "type": "image_url",
+                    "image_url": {
+                        "url": state.invoice_image.url
+                    }
                 }
-            }
-        ])
-    ]
+            ])
+        ]
 
     # 调用大模型
     full_response = ""
