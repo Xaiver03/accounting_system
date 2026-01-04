@@ -12,7 +12,7 @@ from graphs.node import (
     voucher_generation_node,
     compliance_check_node,
     user_confirmation_node,
-    learning_loop_node as case_learning_node,
+    case_learning_node,
     final_output_node
 )
 

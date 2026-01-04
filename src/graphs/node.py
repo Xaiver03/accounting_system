@@ -23,8 +23,8 @@ from graphs.state import (
     ComplianceCheckOutput,
     UserConfirmationInput,
     UserConfirmationOutput,
-    LearningLoopInput,
-    LearningLoopOutput,
+    CaseLearningInput,
+    CaseLearningOutput,
     FinalOutputInput,
     FinalOutputOutput
 )
@@ -582,11 +582,11 @@ def final_output_node(
 
 
 # ==================== 学习闭环节点 ====================
-def learning_loop_node(
-    state: LearningLoopInput,
+def case_learning_node(
+    state: CaseLearningInput,
     config: RunnableConfig,
     runtime: Runtime[Context]
-) -> LearningLoopOutput:
+) -> CaseLearningOutput:
     """
     title: 学习闭环
     desc: 保存确认后的案例到学习库，用于后续模型优化
@@ -594,7 +594,7 @@ def learning_loop_node(
     """
     # 如果没有session_id，跳过保存
     if state.session_id is None:
-        return LearningLoopOutput(
+        return CaseLearningOutput(
             case_saved=False,
             message="无会话ID，跳过学习案例保存"
         )
@@ -624,12 +624,12 @@ def learning_loop_node(
 
         case = mgr.create_case(db, case_in)
 
-        return LearningLoopOutput(
+        return CaseLearningOutput(
             case_saved=True,
             message=f"学习案例已保存，案例ID: {case.id}"
         )
     except Exception as e:
-        return LearningLoopOutput(
+        return CaseLearningOutput(
             case_saved=False,
             message=f"保存学习案例失败: {str(e)}"
         )

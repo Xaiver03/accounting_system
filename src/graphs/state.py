@@ -175,14 +175,14 @@ class UserConfirmationOutput(BaseModel):
 
 
 # 学习闭环节点
-class LearningLoopInput(BaseModel):
+class CaseLearningInput(BaseModel):
     """学习闭环节点的输入"""
     session_id: Optional[int] = Field(default=None, description="会话ID")
     final_voucher: Dict[str, Any] = Field(..., description="最终凭证")
     user_modifications: Optional[Dict[str, Any]] = Field(default=None, description="用户修改记录")
 
 
-class LearningLoopOutput(BaseModel):
+class CaseLearningOutput(BaseModel):
     """学习闭环节点的输出"""
     case_saved: bool = Field(..., description="是否成功保存案例")
     message: str = Field(..., description="操作结果消息")
