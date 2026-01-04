@@ -12,7 +12,7 @@ from graphs.node import (
     voucher_generation_node,
     compliance_check_node,
     user_confirmation_node,
-    learning_loop_node,
+    learning_loop_node as case_learning_node,
     final_output_node
 )
 
@@ -62,17 +62,6 @@ def check_conflict(state: GlobalState) -> str:
         return "无冲突，继续生成凭证"
 
 
-def check_compliance(state: GlobalState) -> str:
-    """
-    title: 判断是否通过合规校验
-    desc: 根据合规校验结果决定是否需要修正
-    """
-    if not state.compliance_passed:
-        return "合规未通过，需要修正"
-    else:
-        return "合规通过，提交确认"
-
-
 def check_user_confirmed(state: GlobalState) -> str:
     """
     title: 判断用户是否确认凭证
@@ -104,7 +93,7 @@ builder.add_node("compliance_check", compliance_check_node,
                  metadata={"type": "agent", "llm_cfg": "config/compliance_check_llm_cfg.json"})
 builder.add_node("user_confirmation", user_confirmation_node,
                  metadata={"type": "normal"})
-builder.add_node("learning_loop", learning_loop_node,
+builder.add_node("case_learning", case_learning_node,
                  metadata={"type": "normal"})
 builder.add_node("final_output", final_output_node,
                  metadata={"type": "normal"})
@@ -148,28 +137,21 @@ builder.add_conditional_edges(
 # 凭证生成 -> 合规校验
 builder.add_edge("voucher_generation", "compliance_check")
 
-# 合规校验 -> 判断是否通过
-builder.add_conditional_edges(
-    source="compliance_check",
-    path=check_compliance,
-    path_map={
-        "合规未通过，需要修正": "user_confirmation",  # 未通过，给用户看问题
-        "合规通过，提交确认": "user_confirmation"
-    }
-)
+# 合规校验 -> 用户确认
+builder.add_edge("compliance_check", "user_confirmation")
 
 # 用户确认 -> 判断是否确认
 builder.add_conditional_edges(
     source="user_confirmation",
     path=check_user_confirmed,
     path_map={
-        "用户已确认，保存案例": "learning_loop",
+        "用户已确认，保存案例": "case_learning",
         "用户未确认，结束": "final_output"  # 到输出节点
     }
 )
 
 # 学习闭环 -> 最终输出
-builder.add_edge("learning_loop", "final_output")
+builder.add_edge("case_learning", "final_output")
 
 # 最终输出 -> 结束
 builder.add_edge("final_output", END)
