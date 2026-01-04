@@ -23,10 +23,8 @@ from graphs.state import (
     ComplianceCheckOutput,
     UserConfirmationInput,
     UserConfirmationOutput,
-    CaseLearningInput,
-    CaseLearningOutput,
-    FinalOutputInput,
-    FinalOutputOutput
+    LearningLoopInput,
+    LearningLoopOutput
 )
 
 
@@ -155,7 +153,6 @@ def dialogue_guidance_node(
     # 渲染用户提示词
     up_tpl = Template(up)
     user_prompt_content = up_tpl.render({
-        "user_input": state.user_input,
         "business_type": state.business_type,
         "collected_info": json.dumps(state.collected_info, ensure_ascii=False),
         "dialogue_history": json.dumps(state.dialogue_history, ensure_ascii=False),
@@ -527,74 +524,20 @@ def user_confirmation_node(
     )
 
 
-# ==================== 最终输出节点 ====================
-def final_output_node(
-    state: FinalOutputInput,
-    config: RunnableConfig,
-    runtime: Runtime[Context]
-) -> FinalOutputOutput:
-    """
-    title: 最终输出
-    desc: 根据工作流执行结果，生成最终的用户输出
-    integrations:
-    """
-    if state.dialogue_needed:
-        # 需要继续对话
-        return FinalOutputOutput(
-            status="need_dialogue",
-            message="需要补充信息",
-            dialogue_question=state.dialogue_question,
-            voucher=None
-        )
-    elif state.user_confirmed and state.final_voucher:
-        # 凭证已生成并确认
-        voucher = state.final_voucher
-        # 支持多种金额字段格式
-        debit_amount = voucher.get('debit_amount') or voucher.get('amount', 0)
-        credit_amount = voucher.get('credit_amount') or voucher.get('amount', 0)
-
-        message = f"""
-凭证已生成：
-
-借方科目：{voucher.get('debit_account', '')}
-借方金额：{debit_amount}
-贷方科目：{voucher.get('credit_account', '')}
-贷方金额：{credit_amount}
-凭证摘要：{voucher.get('summary', '')}
-"""
-        if state.compliance_issues:
-            message += f"\n\n合规问题：\n" + "\n".join(state.compliance_issues)
-
-        return FinalOutputOutput(
-            status="success",
-            message=message,
-            dialogue_question=None,
-            voucher=voucher
-        )
-    else:
-        # 其他情况（如用户未确认）
-        return FinalOutputOutput(
-            status="error",
-            message="工作流异常结束",
-            dialogue_question=None,
-            voucher=None
-        )
-
-
 # ==================== 学习闭环节点 ====================
-def case_learning_node(
-    state: CaseLearningInput,
+def learning_loop_node(
+    state: LearningLoopInput,
     config: RunnableConfig,
     runtime: Runtime[Context]
-) -> CaseLearningOutput:
+) -> LearningLoopOutput:
     """
-    title: 学习案例保存
+    title: 学习闭环
     desc: 保存确认后的案例到学习库，用于后续模型优化
     integrations: 数据库
     """
     # 如果没有session_id，跳过保存
     if state.session_id is None:
-        return CaseLearningOutput(
+        return LearningLoopOutput(
             case_saved=False,
             message="无会话ID，跳过学习案例保存"
         )
@@ -624,12 +567,12 @@ def case_learning_node(
 
         case = mgr.create_case(db, case_in)
 
-        return CaseLearningOutput(
+        return LearningLoopOutput(
             case_saved=True,
             message=f"学习案例已保存，案例ID: {case.id}"
         )
     except Exception as e:
-        return CaseLearningOutput(
+        return LearningLoopOutput(
             case_saved=False,
             message=f"保存学习案例失败: {str(e)}"
         )

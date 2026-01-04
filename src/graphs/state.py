@@ -82,7 +82,6 @@ class IntentRecognitionOutput(BaseModel):
 # 对话引导节点
 class DialogueGuidanceInput(BaseModel):
     """对话引导节点的输入"""
-    user_input: str = Field(..., description="用户原始输入")
     business_type: str = Field(..., description="已识别的业务类型")
     collected_info: Dict[str, Any] = Field(default_factory=dict, description="已收集的信息")
     dialogue_history: List[Dict[str, Any]] = Field(default_factory=list, description="对话历史")
@@ -175,32 +174,14 @@ class UserConfirmationOutput(BaseModel):
 
 
 # 学习闭环节点
-class CaseLearningInput(BaseModel):
+class LearningLoopInput(BaseModel):
     """学习闭环节点的输入"""
     session_id: Optional[int] = Field(default=None, description="会话ID")
     final_voucher: Dict[str, Any] = Field(..., description="最终凭证")
     user_modifications: Optional[Dict[str, Any]] = Field(default=None, description="用户修改记录")
 
 
-class CaseLearningOutput(BaseModel):
+class LearningLoopOutput(BaseModel):
     """学习闭环节点的输出"""
     case_saved: bool = Field(..., description="是否成功保存案例")
     message: str = Field(..., description="操作结果消息")
-
-
-# 最终输出节点
-class FinalOutputInput(BaseModel):
-    """最终输出节点的输入"""
-    user_confirmed: bool = Field(default=False, description="用户是否已确认凭证")
-    dialogue_needed: bool = Field(default=False, description="是否需要继续对话")
-    dialogue_question: Optional[str] = Field(default=None, description="需要问用户的问题")
-    final_voucher: Optional[Dict[str, Any]] = Field(default=None, description="最终凭证")
-    compliance_issues: List[str] = Field(default_factory=list, description="合规问题")
-
-
-class FinalOutputOutput(BaseModel):
-    """最终输出节点的输出"""
-    status: str = Field(..., description="执行状态（success/need_dialogue/error）")
-    message: str = Field(..., description="返回给用户的消息")
-    dialogue_question: Optional[str] = Field(default=None, description="如果需要对话，提供问题")
-    voucher: Optional[Dict[str, Any]] = Field(default=None, description="生成的凭证（如果已确认）")
