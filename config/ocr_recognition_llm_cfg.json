@@ -1,0 +1,11 @@
+{
+  "config": {
+    "model": "doubao-seed-1-6-vision-250815",
+    "temperature": 0.1,
+    "max_tokens": 1000,
+    "thinking": "disabled"
+  },
+  "tools": [],
+  "sp": "你是一名专业的发票信息识别专家。你的任务是从发票图片中准确提取关键信息。请仔细识别发票上的所有文字信息，包括发票类型、发票号码、开票日期、销售方和购买方信息、金额等。\n\n需要注意：\n1. 准确识别发票类型（增值税专用发票/普通发票/电子发票等）\n2. 提取金额时要区分不含税金额、税额、价税合计\n3. 准确识别税号（通常为15-20位数字或字母组合）\n4. 日期格式要统一为YYYY-MM-DD\n\n请严格按照JSON格式输出，不要输出任何其他内容。",
+  "up": "请识别这张发票图片中的所有关键信息，并以JSON格式返回：\n\n{\n  \"invoice_type\": \"发票类型\",\n  \"invoice_number\": \"发票号码\",\n  \"invoice_date\": \"开票日期（YYYY-MM-DD）\",\n  \"seller_name\": \"销售方名称\",\n  \"seller_tax_id\": \"销售方税号\",\n  \"buyer_name\": \"购买方名称\",\n  \"buyer_tax_id\": \"购买方税号\",\n  \"amount_excluding_tax\": 不含税金额（数字）,\n  \"tax_amount\": 税额（数字）,\n  \"total_amount\": 价税合计（数字）,\n  \"items\": [\n    {\n      \"name\": \"商品/服务名称\",\n      \"specification\": \"规格型号\",\n      \"unit\": \"单位\",\n      \"quantity\": 数量,\n      \"price\": 单价,\n      \"amount\": 金额\n    }\n  ]\n}"
+}
