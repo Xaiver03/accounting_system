@@ -2,11 +2,7 @@ from langgraph.graph import StateGraph, END
 from graphs.state import (
     GlobalState,
     GraphInput,
-    GraphOutput,
-    CheckHasInvoiceInput,
-    CheckDialogueNeededInput,
-    CheckConflictInput,
-    CheckUserConfirmedInput
+    GraphOutput
 )
 from graphs.node import (
     intent_recognition_node,
@@ -23,9 +19,9 @@ from graphs.node import (
 
 # ==================== 条件判断函数 ====================
 
-def check_has_invoice(state: CheckHasInvoiceInput) -> str:
+def route_by_invoice(state: GlobalState) -> str:
     """
-    title: 判断是否有发票
+    title: 根据发票路由
     desc: 根据是否有发票决定执行OCR识别还是对话引导
     """
     # 如果用户上传了发票图片，或者意图识别结果中显示有发票，则走OCR识别路径
@@ -42,9 +38,9 @@ def check_has_invoice(state: CheckHasInvoiceInput) -> str:
             return "对话引导路径"
 
 
-def check_dialogue_needed(state: CheckDialogueNeededInput) -> str:
+def route_by_dialogue(state: GlobalState) -> str:
     """
-    title: 判断是否需要继续对话
+    title: 根据对话需求路由
     desc: 根据对话引导结果决定是否继续对话还是进入信息融合
     """
     # 如果还需要对话，直接结束并返回问题给用户
@@ -55,9 +51,9 @@ def check_dialogue_needed(state: CheckDialogueNeededInput) -> str:
         return "信息已完整，进入融合"
 
 
-def check_conflict(state: CheckConflictInput) -> str:
+def route_by_conflict(state: GlobalState) -> str:
     """
-    title: 判断是否有信息冲突
+    title: 根据冲突路由
     desc: 检查信息融合是否发现冲突
     """
     if state.conflict_detected:
@@ -66,9 +62,9 @@ def check_conflict(state: CheckConflictInput) -> str:
         return "无冲突，继续生成凭证"
 
 
-def check_user_confirmed(state: CheckUserConfirmedInput) -> str:
+def route_by_confirmation(state: GlobalState) -> str:
     """
-    title: 判断用户是否确认凭证
+    title: 根据确认状态路由
     desc: 根据用户确认结果决定是否保存学习案例
     """
     if state.user_confirmed:
@@ -108,7 +104,7 @@ builder.set_entry_point("intent_recognition")
 # 添加条件分支：判断是否有发票
 builder.add_conditional_edges(
     source="intent_recognition",
-    path=check_has_invoice,
+    path=route_by_invoice,
     path_map={
         "OCR识别路径": "ocr_recognition",
         "对话引导路径": "dialogue_guidance"
@@ -121,7 +117,7 @@ builder.add_edge("ocr_recognition", "info_fusion")
 # 对话引导路径：判断是否需要继续对话
 builder.add_conditional_edges(
     source="dialogue_guidance",
-    path=check_dialogue_needed,
+    path=route_by_dialogue,
     path_map={
         "需要用户回答": "final_output",  # 需要用户回答，到输出节点
         "信息已完整，进入融合": "info_fusion"
@@ -131,7 +127,7 @@ builder.add_conditional_edges(
 # 信息融合 -> 判断是否有冲突
 builder.add_conditional_edges(
     source="info_fusion",
-    path=check_conflict,
+    path=route_by_conflict,
     path_map={
         "需要用户确认": "user_confirmation",  # 有冲突，直接给用户确认
         "无冲突，继续生成凭证": "voucher_generation"
@@ -147,7 +143,7 @@ builder.add_edge("compliance_check", "user_confirmation")
 # 用户确认 -> 判断是否确认
 builder.add_conditional_edges(
     source="user_confirmation",
-    path=check_user_confirmed,
+    path=route_by_confirmation,
     path_map={
         "用户已确认，保存案例": "case_learning",
         "用户未确认，结束": "final_output"  # 到输出节点
