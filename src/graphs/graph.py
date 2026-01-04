@@ -26,16 +26,16 @@ def route_by_invoice(state: GlobalState) -> str:
     """
     # 如果用户上传了发票图片，或者意图识别结果中显示有发票，则走OCR识别路径
     if state.invoice_image is not None:
-        return "OCR识别路径"
+        return "ocr_path"
     else:
         # 根据业务类型和意图判断是否需要发票
         # 某些业务类型（如费用报销、成本支付）通常需要发票
         if state.business_type in ["费用报销", "成本支付"]:
-            return "对话引导路径"
+            return "dialogue_path"
         elif state.business_type in ["收入收款", "工资发放"]:
-            return "对话引导路径"
+            return "dialogue_path"
         else:
-            return "对话引导路径"
+            return "dialogue_path"
 
 
 def route_by_dialogue(state: GlobalState) -> str:
@@ -45,10 +45,10 @@ def route_by_dialogue(state: GlobalState) -> str:
     """
     # 如果还需要对话，直接结束并返回问题给用户
     if state.dialogue_needed:
-        return "需要用户回答"
+        return "need_dialogue"
     # 如果信息已完整，继续往下执行
     else:
-        return "信息已完整，进入融合"
+        return "info_fusion"
 
 
 def route_by_conflict(state: GlobalState) -> str:
@@ -57,9 +57,9 @@ def route_by_conflict(state: GlobalState) -> str:
     desc: 检查信息融合是否发现冲突
     """
     if state.conflict_detected:
-        return "需要用户确认"
+        return "need_confirm"
     else:
-        return "无冲突，继续生成凭证"
+        return "generate_voucher"
 
 
 def route_by_confirmation(state: GlobalState) -> str:
@@ -68,9 +68,9 @@ def route_by_confirmation(state: GlobalState) -> str:
     desc: 根据用户确认结果决定是否保存学习案例
     """
     if state.user_confirmed:
-        return "用户已确认，保存案例"
+        return "save_case"
     else:
-        return "用户未确认，结束"
+        return "finish"
 
 
 # ==================== 主图编排 ====================
@@ -106,8 +106,8 @@ builder.add_conditional_edges(
     source="intent_recognition",
     path=route_by_invoice,
     path_map={
-        "OCR识别路径": "ocr_recognition",
-        "对话引导路径": "dialogue_guidance"
+        "ocr_path": "ocr_recognition",
+        "dialogue_path": "dialogue_guidance"
     }
 )
 
@@ -119,8 +119,8 @@ builder.add_conditional_edges(
     source="dialogue_guidance",
     path=route_by_dialogue,
     path_map={
-        "需要用户回答": "final_output",  # 需要用户回答，到输出节点
-        "信息已完整，进入融合": "info_fusion"
+        "need_dialogue": "final_output",  # 需要用户回答，到输出节点
+        "info_fusion": "info_fusion"
     }
 )
 
@@ -129,8 +129,8 @@ builder.add_conditional_edges(
     source="info_fusion",
     path=route_by_conflict,
     path_map={
-        "需要用户确认": "user_confirmation",  # 有冲突，直接给用户确认
-        "无冲突，继续生成凭证": "voucher_generation"
+        "need_confirm": "user_confirmation",  # 有冲突，直接给用户确认
+        "generate_voucher": "voucher_generation"
     }
 )
 
@@ -145,8 +145,8 @@ builder.add_conditional_edges(
     source="user_confirmation",
     path=route_by_confirmation,
     path_map={
-        "用户已确认，保存案例": "case_learning",
-        "用户未确认，结束": "final_output"  # 到输出节点
+        "save_case": "case_learning",
+        "finish": "final_output"  # 到输出节点
     }
 )
 
