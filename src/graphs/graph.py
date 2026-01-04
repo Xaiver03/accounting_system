@@ -150,7 +150,7 @@ builder.add_conditional_edges(
     }
 )
 
-# 学习闭环 -> 最终输出
+# 案例学习 -> 最终输出
 builder.add_edge("case_learning", "final_output")
 
 # 最终输出 -> 结束

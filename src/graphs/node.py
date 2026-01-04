@@ -588,7 +588,7 @@ def case_learning_node(
     runtime: Runtime[Context]
 ) -> CaseLearningOutput:
     """
-    title: 学习闭环
+    title: 学习案例保存
     desc: 保存确认后的案例到学习库，用于后续模型优化
     integrations: 数据库
     """
