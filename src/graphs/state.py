@@ -204,3 +204,25 @@ class FinalOutputOutput(BaseModel):
     message: str = Field(..., description="返回给用户的消息")
     dialogue_question: Optional[str] = Field(default=None, description="如果需要对话，提供问题")
     voucher: Optional[Dict[str, Any]] = Field(default=None, description="生成的凭证（如果已确认）")
+
+
+# ==================== 条件判断函数的输入类型 ====================
+class CheckHasInvoiceInput(BaseModel):
+    """检查是否有发票的输入"""
+    invoice_image: Optional[File] = Field(default=None, description="用户上传的发票图片")
+    business_type: Optional[str] = Field(default=None, description="业务类型")
+
+
+class CheckDialogueNeededInput(BaseModel):
+    """检查是否需要对话的输入"""
+    dialogue_needed: bool = Field(default=False, description="是否需要继续对话")
+
+
+class CheckConflictInput(BaseModel):
+    """检查是否有冲突的输入"""
+    conflict_detected: bool = Field(default=False, description="是否检测到冲突")
+
+
+class CheckUserConfirmedInput(BaseModel):
+    """检查用户是否确认的输入"""
+    user_confirmed: bool = Field(default=False, description="用户是否已确认")

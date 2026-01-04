@@ -2,7 +2,11 @@ from langgraph.graph import StateGraph, END
 from graphs.state import (
     GlobalState,
     GraphInput,
-    GraphOutput
+    GraphOutput,
+    CheckHasInvoiceInput,
+    CheckDialogueNeededInput,
+    CheckConflictInput,
+    CheckUserConfirmedInput
 )
 from graphs.node import (
     intent_recognition_node,
@@ -19,7 +23,7 @@ from graphs.node import (
 
 # ==================== 条件判断函数 ====================
 
-def check_has_invoice(state: GlobalState) -> str:
+def check_has_invoice(state: CheckHasInvoiceInput) -> str:
     """
     title: 判断是否有发票
     desc: 根据是否有发票决定执行OCR识别还是对话引导
@@ -38,7 +42,7 @@ def check_has_invoice(state: GlobalState) -> str:
             return "对话引导路径"
 
 
-def check_dialogue_needed(state: GlobalState) -> str:
+def check_dialogue_needed(state: CheckDialogueNeededInput) -> str:
     """
     title: 判断是否需要继续对话
     desc: 根据对话引导结果决定是否继续对话还是进入信息融合
@@ -51,7 +55,7 @@ def check_dialogue_needed(state: GlobalState) -> str:
         return "信息已完整，进入融合"
 
 
-def check_conflict(state: GlobalState) -> str:
+def check_conflict(state: CheckConflictInput) -> str:
     """
     title: 判断是否有信息冲突
     desc: 检查信息融合是否发现冲突
@@ -62,7 +66,7 @@ def check_conflict(state: GlobalState) -> str:
         return "无冲突，继续生成凭证"
 
 
-def check_user_confirmed(state: GlobalState) -> str:
+def check_user_confirmed(state: CheckUserConfirmedInput) -> str:
     """
     title: 判断用户是否确认凭证
     desc: 根据用户确认结果决定是否保存学习案例
